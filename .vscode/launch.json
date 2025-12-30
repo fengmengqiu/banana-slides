@@ -1,0 +1,46 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Backend (Flask)",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/backend/app.py",
+            "console": "integratedTerminal",
+            "env": {
+                "FLASK_ENV": "development"
+            },
+            "jinja": true,
+            "justMyCode": true,
+            "cwd": "${workspaceFolder}/backend",
+            "python": "${workspaceFolder}/.venv/bin/python"
+        }
+    ],
+    "compounds": [
+        {
+            "name": "🚀 Banana Slides 全栈开发（前端+后端）",
+            "configurations": [
+                "Backend (Flask)"
+            ],
+            "preLaunchTask": "Start Frontend",
+            "presentation": {
+                "hidden": false,
+                "group": "开发环境",
+                "order": 1
+            },
+            "stopAll": true
+        },
+        {
+            "name": "后端开发（仅 Python）",
+            "configurations": [
+                "Backend (Flask)"
+            ],
+            "presentation": {
+                "hidden": false,
+                "group": "开发环境",
+                "order": 2
+            },
+            "stopAll": true
+        }
+    ]
+}

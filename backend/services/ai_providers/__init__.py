@@ -10,7 +10,7 @@ Configuration Priority (highest to lowest):
     3. Default values
 
 Environment Variables:
-    AI_PROVIDER_FORMAT: "gemini" (default), "openai", or "vertex"
+    AI_PROVIDER_FORMAT: "gemini" (default), "openai", "litellm", or "vertex"
 
     For Gemini format (Google GenAI SDK):
         GOOGLE_API_KEY: API key
@@ -19,6 +19,12 @@ Environment Variables:
     For OpenAI format:
         OPENAI_API_KEY: API key
         OPENAI_API_BASE: API base URL (e.g., https://aihubmix.com/v1)
+
+    For LiteLLM format:
+        LITELLM_API_KEY: API key
+        LITELLM_BASE_URL: API base URL (e.g., https://litellm-internal.123u.com/v1)
+        LITELLM_TIMEOUT: Request timeout in seconds (default: 300.0)
+        LITELLM_MAX_RETRIES: Maximum retry attempts (default: 2)
 
     For Vertex AI format (Google Cloud):
         VERTEX_PROJECT_ID: GCP project ID
@@ -29,14 +35,14 @@ import os
 import logging
 from typing import Dict, Any
 
-from .text import TextProvider, GenAITextProvider, OpenAITextProvider
-from .image import ImageProvider, GenAIImageProvider, OpenAIImageProvider
+from .text import TextProvider, GenAITextProvider, OpenAITextProvider, LiteLLMTextProvider
+from .image import ImageProvider, GenAIImageProvider, OpenAIImageProvider, LiteLLMImageProvider
 
 logger = logging.getLogger(__name__)
 
 __all__ = [
-    'TextProvider', 'GenAITextProvider', 'OpenAITextProvider',
-    'ImageProvider', 'GenAIImageProvider', 'OpenAIImageProvider',
+    'TextProvider', 'GenAITextProvider', 'OpenAITextProvider', 'LiteLLMTextProvider',
+    'ImageProvider', 'GenAIImageProvider', 'OpenAIImageProvider', 'LiteLLMImageProvider',
     'get_text_provider', 'get_image_provider', 'get_provider_format'
 ]
 
@@ -51,7 +57,7 @@ def get_provider_format() -> str:
         3. Default: 'gemini'
 
     Returns:
-        "gemini", "openai", or "vertex"
+        "gemini", "openai", "litellm", or "vertex"
     """
     # Try to get from Flask app config first (database settings)
     try:
@@ -156,6 +162,24 @@ def _get_provider_config() -> Dict[str, Any]:
             'api_base': api_base,
         }
 
+    elif provider_format == 'litellm':
+        api_key = _get_config_value('LITELLM_API_KEY')
+        base_url = _get_config_value('LITELLM_BASE_URL', 'https://litellm-internal.123u.com/')
+
+        if not api_key:
+            raise ValueError(
+                "LITELLM_API_KEY is required when AI_PROVIDER_FORMAT=litellm."
+            )
+
+        logger.info(f"Provider config - format: litellm")
+        logger.info(f"Base URL: {base_url}")
+
+        return {
+            'format': 'litellm',
+            'api_key': api_key,
+            'base_url': base_url,
+        }
+
     else:
         # Gemini format (default)
         api_key = _get_config_value('GOOGLE_API_KEY')
@@ -189,6 +213,9 @@ def get_text_provider(model: str = "gemini-3-flash-preview") -> TextProvider:
     if provider_format == 'openai':
         logger.info(f"Using OpenAI format for text generation, model: {model}")
         return OpenAITextProvider(api_key=config['api_key'], api_base=config['api_base'], model=model)
+    elif provider_format == 'litellm':
+        logger.info(f"Using LiteLLM format for text generation, model: {model}")
+        return LiteLLMTextProvider(api_key=config['api_key'], api_base=config['base_url'], model=model)
     elif provider_format == 'vertex':
         logger.info(f"Using Vertex AI for text generation, model: {model}, project: {config['project_id']}")
         return GenAITextProvider(
@@ -223,6 +250,10 @@ def get_image_provider(model: str = "gemini-3-pro-image-preview") -> ImageProvid
         logger.info(f"Using OpenAI format for image generation, model: {model}")
         logger.warning("OpenAI format only supports 1K resolution, 4K is not available")
         return OpenAIImageProvider(api_key=config['api_key'], api_base=config['api_base'], model=model)
+    elif provider_format == 'litellm':
+        logger.info(f"Using LiteLLM format for image generation (OpenAI compatible), model: {model}")
+        logger.info(f"Base URL: {config['base_url']}")
+        return LiteLLMImageProvider(api_key=config['api_key'], api_base=config['base_url'], model=model)
     elif provider_format == 'vertex':
         logger.info(f"Using Vertex AI for image generation, model: {model}, project: {config['project_id']}")
         return GenAIImageProvider(

@@ -45,8 +45,8 @@ class Config:
     GOOGLE_API_KEY = os.getenv('GOOGLE_API_KEY', '')
     GOOGLE_API_BASE = os.getenv('GOOGLE_API_BASE', '')
     
-    # AI Provider 格式配置: "gemini" (Google GenAI SDK), "openai" (OpenAI SDK), "vertex" (Vertex AI)
-    AI_PROVIDER_FORMAT = os.getenv('AI_PROVIDER_FORMAT', 'gemini')
+    # AI Provider 格式配置: "gemini" (Google GenAI SDK), "openai" (OpenAI SDK), "litellm" (LiteLLM), "vertex" (Vertex AI)
+    AI_PROVIDER_FORMAT = os.getenv('AI_PROVIDER_FORMAT', 'litellm')
 
     # Vertex AI 专用配置（当 AI_PROVIDER_FORMAT=vertex 时使用）
     VERTEX_PROJECT_ID = os.getenv('VERTEX_PROJECT_ID', '')
@@ -61,18 +61,22 @@ class Config:
     OPENAI_API_BASE = os.getenv('OPENAI_API_BASE', 'https://aihubmix.com/v1')
     OPENAI_TIMEOUT = float(os.getenv('OPENAI_TIMEOUT', '300.0'))  # 增加到 5 分钟（生成清洁背景图需要很长时间）
     OPENAI_MAX_RETRIES = int(os.getenv('OPENAI_MAX_RETRIES', '2'))  # 减少重试次数，避免过多重试导致累积超时
-    
-    # AI 模型配置
-    TEXT_MODEL = os.getenv('TEXT_MODEL', 'gemini-3-flash-preview')
-    IMAGE_MODEL = os.getenv('IMAGE_MODEL', 'gemini-3-pro-image-preview')
+
+    # LiteLLM 格式配置（当 AI_PROVIDER_FORMAT=litellm 时使用）
+    LITELLM_API_KEY = os.getenv('LITELLM_API_KEY', '')
+    LITELLM_BASE_URL = os.getenv('LITELLM_BASE_URL', 'https://litellm-internal.123u.com/')
+    LITELLM_TIMEOUT = float(os.getenv('LITELLM_TIMEOUT', '300.0'))
+    LITELLM_MAX_RETRIES = int(os.getenv('LITELLM_MAX_RETRIES', '2'))
+
+    # AI 模型配置（固定值，不可通过页面修改）
+    TEXT_MODEL = os.getenv('TEXT_MODEL', 'gemini-3-pro')
+    IMAGE_MODEL = os.getenv('IMAGE_MODEL', 'gemini-3-pro-image')
+    IMAGE_CAPTION_MODEL = os.getenv('IMAGE_CAPTION_MODEL', 'gemini-3-pro-image')
 
     # MinerU 文件解析服务配置
     MINERU_TOKEN = os.getenv('MINERU_TOKEN', '')
     MINERU_API_BASE = os.getenv('MINERU_API_BASE', 'https://mineru.net')
-    
-    # 图片识别模型配置
-    IMAGE_CAPTION_MODEL = os.getenv('IMAGE_CAPTION_MODEL', 'gemini-3-flash-preview')
-    
+
     # 并发配置
     MAX_DESCRIPTION_WORKERS = int(os.getenv('MAX_DESCRIPTION_WORKERS', '5'))
     MAX_IMAGE_WORKERS = int(os.getenv('MAX_IMAGE_WORKERS', '8'))

@@ -52,12 +52,10 @@ def update_settings():
 
         settings = Settings.get_settings()
 
-        # Update AI provider format configuration
+        # 禁止修改 ai_provider_format（固定为 litellm）
         if "ai_provider_format" in data:
-            provider_format = data["ai_provider_format"]
-            if provider_format not in ["openai", "gemini"]:
-                return bad_request("AI provider format must be 'openai' or 'gemini'")
-            settings.ai_provider_format = provider_format
+            data.pop("ai_provider_format")  # 移除该字段，防止用户修改
+            logger.warning("Attempt to modify ai_provider_format was blocked (fixed to litellm)")
 
         # Update API configuration
         if "api_base_url" in data:
@@ -101,11 +99,15 @@ def update_settings():
             settings.max_image_workers = workers
 
         # Update model & MinerU configuration (optional, empty values fall back to Config)
+        # 禁止修改 text_model（固定为 gemini-3-pro）
         if "text_model" in data:
-            settings.text_model = (data["text_model"] or "").strip() or None
+            data.pop("text_model")  # 移除该字段，防止用户修改
+            logger.warning("Attempt to modify text_model was blocked (fixed to gemini-3-pro)")
 
+        # 禁止修改 image_model（固定为 gemini-3-pro-image）
         if "image_model" in data:
-            settings.image_model = (data["image_model"] or "").strip() or None
+            data.pop("image_model")  # 移除该字段，防止用户修改
+            logger.warning("Attempt to modify image_model was blocked (fixed to gemini-3-pro-image)")
 
         if "mineru_api_base" in data:
             settings.mineru_api_base = (data["mineru_api_base"] or "").strip() or None
@@ -113,8 +115,10 @@ def update_settings():
         if "mineru_token" in data:
             settings.mineru_token = data["mineru_token"]
 
+        # 禁止修改 image_caption_model（固定为 gemini-3-pro-image）
         if "image_caption_model" in data:
-            settings.image_caption_model = (data["image_caption_model"] or "").strip() or None
+            data.pop("image_caption_model")  # 移除该字段，防止用户修改
+            logger.warning("Attempt to modify image_caption_model was blocked (fixed to gemini-3-pro-image)")
 
         if "output_language" in data:
             language = data["output_language"]

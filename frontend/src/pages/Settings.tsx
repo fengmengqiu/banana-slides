@@ -21,6 +21,7 @@ interface FieldConfig {
   options?: { value: string; label: string }[];  // select 类型的选项
   min?: number;
   max?: number;
+  disabled?: boolean;  // 是否禁用（只读显示）
 }
 
 interface SectionConfig {
@@ -55,12 +56,10 @@ const settingsSections: SectionConfig[] = [
       {
         key: 'ai_provider_format',
         label: 'AI 提供商格式',
-        type: 'buttons',
-        description: '选择 API 请求格式，影响后端如何构造和发送请求。保存设置后生效。',
-        options: [
-          { value: 'openai', label: 'OpenAI 格式' },
-          { value: 'gemini', label: 'Gemini 格式' },
-        ],
+        type: 'text',
+        placeholder: 'LiteLLM 格式（公司内部服务）',
+        description: '当前使用 LiteLLM（公司内部服务），该配置固定，无法修改。',
+        disabled: true,
       },
       {
         key: 'api_base_url',
@@ -88,22 +87,25 @@ const settingsSections: SectionConfig[] = [
         key: 'text_model',
         label: '文本大模型',
         type: 'text',
-        placeholder: '留空使用环境变量配置 (如: gemini-2.0-flash-exp)',
-        description: '用于生成大纲、描述等文本内容的模型名称',
+        placeholder: 'gemini-3-pro（固定）',
+        description: '使用固定模型 gemini-3-pro，该配置无法修改。',
+        disabled: true,
       },
       {
         key: 'image_model',
         label: '图像生成模型',
         type: 'text',
-        placeholder: '留空使用环境变量配置 (如: imagen-3.0-generate-001)',
-        description: '用于生成页面图片的模型名称',
+        placeholder: 'gemini-3-pro-image（固定）',
+        description: '使用固定模型 gemini-3-pro-image，该配置无法修改。',
+        disabled: true,
       },
       {
         key: 'image_caption_model',
         label: '图片识别模型',
         type: 'text',
-        placeholder: '留空使用环境变量配置 (如: gemini-2.0-flash-exp)',
-        description: '用于识别参考文件中的图片并生成描述',
+        placeholder: 'gemini-3-pro-image（固定）',
+        description: '使用固定模型 gemini-3-pro-image，该配置无法修改。',
+        disabled: true,
       },
     ],
   },
@@ -381,15 +383,16 @@ export const Settings: React.FC = () => {
           label={field.label}
           type={field.type === 'number' ? 'number' : field.type}
           placeholder={placeholder}
-          value={value as string | number}
+          value={field.disabled ? (field.placeholder || '') : (value as string | number)}
           onChange={(e) => {
-            const newValue = field.type === 'number' 
+            const newValue = field.type === 'number'
               ? parseInt(e.target.value) || (field.min ?? 0)
               : e.target.value;
             handleFieldChange(field.key, newValue);
           }}
           min={field.min}
           max={field.max}
+          disabled={field.disabled}
         />
         {field.description && (
           <p className="mt-1 text-sm text-gray-500">{field.description}</p>

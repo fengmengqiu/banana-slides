@@ -54,41 +54,60 @@ class Settings(db.Model):
         """
         Get or create the single settings instance.
 
-        - 首次创建时，用 Config（也就是 .env）里的值初始化，作为“系统默认值”
+        - 首次创建时，用 Config（也就是 .env）里的值初始化，作为"系统默认值"
         - 之后所有读写都只走数据库，env 只影响初始化/重置逻辑
+        - 强制使用 LiteLLM 作为提供商，gemini-3-pro-image 作为图像模型（不可通过页面修改）
         """
         settings = Settings.query.first()
         if not settings:
             # 延迟导入，避免循环依赖
             from config import Config
 
-            # 根据 AI_PROVIDER_FORMAT 选择默认 Provider 的 env 配置
-            if (Config.AI_PROVIDER_FORMAT or '').lower() == 'openai':
-                default_api_base = Config.OPENAI_API_BASE or None
-                default_api_key = Config.OPENAI_API_KEY or None
-            else:
-                # 默认为 gemini（Google）
-                default_api_base = Config.GOOGLE_API_BASE or None
-                default_api_key = Config.GOOGLE_API_KEY or None
-
+            # 强制使用 LiteLLM 配置，模型从 Config 读取
             settings = Settings(
-                ai_provider_format=Config.AI_PROVIDER_FORMAT,
-                api_base_url=default_api_base,
-                api_key=default_api_key,
+                ai_provider_format='litellm',  # 硬编码为 litellm
+                api_base_url=Config.LITELLM_BASE_URL,  # LiteLLM统一端点
+                api_key=Config.LITELLM_API_KEY,
                 image_resolution=Config.DEFAULT_RESOLUTION,
                 image_aspect_ratio=Config.DEFAULT_ASPECT_RATIO,
                 max_description_workers=Config.MAX_DESCRIPTION_WORKERS,
                 max_image_workers=Config.MAX_IMAGE_WORKERS,
-                text_model=Config.TEXT_MODEL,
-                image_model=Config.IMAGE_MODEL,
+                text_model=Config.TEXT_MODEL,  # 从环境变量读取
+                image_model=Config.IMAGE_MODEL,  # 从环境变量读取
                 mineru_api_base=Config.MINERU_API_BASE,
                 mineru_token=Config.MINERU_TOKEN,
-                image_caption_model=Config.IMAGE_CAPTION_MODEL,
+                image_caption_model=Config.IMAGE_CAPTION_MODEL,  # 从环境变量读取
                 output_language='zh',  # 默认中文
             )
             settings.id = 1
             db.session.add(settings)
             db.session.commit()
+
+        # 确保现有记录也使用正确的配置（数据库迁移后的兼容性）
+        from config import Config
+        needs_update = False
+
+        if settings.ai_provider_format != 'litellm':
+            settings.ai_provider_format = 'litellm'
+            settings.api_base_url = Config.LITELLM_BASE_URL
+            settings.api_key = Config.LITELLM_API_KEY
+            needs_update = True
+
+        if settings.text_model != Config.TEXT_MODEL:
+            settings.text_model = Config.TEXT_MODEL
+            needs_update = True
+
+        if settings.image_model != Config.IMAGE_MODEL:
+            settings.image_model = Config.IMAGE_MODEL
+            needs_update = True
+
+        if settings.image_caption_model != Config.IMAGE_CAPTION_MODEL:
+            settings.image_caption_model = Config.IMAGE_CAPTION_MODEL
+            needs_update = True
+
+        if needs_update:
+            db.session.commit()
+
         return settings
 
     def __repr__(self):
